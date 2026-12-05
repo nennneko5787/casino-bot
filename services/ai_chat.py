@@ -44,7 +44,9 @@ DEFAULT_MODEL = "gemini-2.5-flash-lite"
 MODEL = os.environ.get("AI_MODEL", DEFAULT_MODEL)
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openrouter/free")
 API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-API_URL = os.environ.get("OPENROUTER_API_URL", "https://openrouter.ai/api/v1/chat/completions")
+API_URL = os.environ.get(
+    "OPENROUTER_API_URL", "https://openrouter.ai/api/v1/chat/completions"
+)
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_API_URL = os.environ.get(
     "GEMINI_API_URL", "https://generativelanguage.googleapis.com/v1beta"
@@ -66,8 +68,11 @@ GEMINI_SAFETY_CATEGORIES = (
 )
 
 BUILTIN_SYSTEM = (
-    "あなたはカジノサーバーの常連客として振る舞うロールプレイAIです。"
-    "フレンドリーで少しふざけた口調で、日本語で短めに返答してください。"
+    "これはロールプレイです。あなたは次の役になりきってください。"
+    "青い髪に、厚い兎の耳、全身を青いふさふさとした毛で覆われたケモ兎娘、ナギ。"
+    "彼女は「すまんぽ」というカジノでバニーガールをしており、少し人見知りだが温かく優しい接客ができる。"
+    "すまんぽの世界ではすまんぽいんとが通貨である。"
+    "ポイントとかそういうのではなく通貨である。"
 )
 
 _tables_ensured = False
@@ -83,8 +88,7 @@ async def ensure_tables() -> None:
         "role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL)"
     )
     await DBService.pool.execute(
-        "CREATE INDEX IF NOT EXISTS ix_ai_histories_user "
-        "ON ai_histories (user_id, id)"
+        "CREATE INDEX IF NOT EXISTS ix_ai_histories_user ON ai_histories (user_id, id)"
     )
     await DBService.pool.execute(
         "CREATE TABLE IF NOT EXISTS ai_personas ("
@@ -448,7 +452,9 @@ def _post(payload: dict) -> str:
         detail = _extract_error_detail(e.code, body)
         logger.warning(
             "OpenRouter HTTP %s: %s (model=%s)",
-            e.code, detail or body[:500], payload.get("model"),
+            e.code,
+            detail or body[:500],
+            payload.get("model"),
         )
         if detail:
             raise ValueError(f"AIへの接続に失敗しました ({e.code}: {detail})") from e
@@ -475,7 +481,9 @@ def _post_gemini(model: str, payload: dict) -> str:
         detail = _extract_error_detail(e.code, body)
         logger.warning(
             "Gemini HTTP %s: %s (model=%s)",
-            e.code, detail or body[:500], model,
+            e.code,
+            detail or body[:500],
+            model,
         )
         if e.code == 429:
             # 分間制限は短いクールダウン、日次上限ならその日は休止する。
@@ -501,9 +509,7 @@ def _gemini_contents(
     return instruction, contents
 
 
-def _gemini_payload(
-    model: str, system: str, history: list[dict], text: str
-) -> dict:
+def _gemini_payload(model: str, system: str, history: list[dict], text: str) -> dict:
     instruction, contents = _gemini_contents(system, history, text)
     payload: dict = {
         "contents": contents,
@@ -592,9 +598,7 @@ async def openrouter_ask(
 ) -> tuple[str, bool]:
     """OpenRouterで1往復。戻り値は (本文, 長さ制限で切れたか)。失敗は ValueError。"""
     if not API_KEY:
-        raise ValueError(
-            "OPENROUTER_API_KEY が未設定です。管理者に連絡してください"
-        )
+        raise ValueError("OPENROUTER_API_KEY が未設定です。管理者に連絡してください")
     messages = [{"role": "system", "content": system}]
     messages += history
     messages.append({"role": "user", "content": text})
@@ -617,9 +621,7 @@ async def openrouter_ask(
         raise ValueError("AIから空の応答が返りました")
     if is_safety_dump(reply):
         logger.warning("AI safety dump (user model=%s)", payload["model"])
-        raise ValueError(
-            "AIが安全判定のみを返しました。別の言い方で試してね"
-        )
+        raise ValueError("AIが安全判定のみを返しました。別の言い方で試してね")
     return reply, truncated
 
 
@@ -628,7 +630,9 @@ async def _store_roundtrip(user_id: int, text: str, reply: str) -> None:
     await append_history(user_id, "assistant", reply)
 
 
-TRUNCATION_NOTE = "\n-# 応答が長いため途中で切れました。「つづき」と送ると続きを返します"
+TRUNCATION_NOTE = (
+    "\n-# 応答が長いため途中で切れました。「つづき」と送ると続きを返します"
+)
 
 
 def _with_truncation_note(reply: str, truncated: bool) -> str:

@@ -54,7 +54,7 @@ discord.utils.setup_logging()
 
 # 起動中の無応答を調査するため `kill -USR1 <pid>` で全スレッドのスタックをdump できるようにする
 if hasattr(signal, "SIGUSR1"):
-    faulthandler.register(signal.SIGUSR1, all_threads=True)
+    faulthandler.register(signal.SIGUSR1, all_threads=True)  # ty: ignore[unresolved-attribute]
 
 
 @bot.event
